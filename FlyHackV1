@@ -1,0 +1,222 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+
+local flying = false
+local flySpeed = 100 --Set up it to for yourself
+local maxFlySpeed = 1000 --Set up it to for yourself
+local speedIncrement = 0.4 --Set up it to for yourself
+local originalGravity = workspace.Gravity
+
+
+
+local MainGuiPepexdodsa = Instance.new("ScreenGui")
+MainGuiPepexdodsa.Parent = LocalPlayer.PlayerGui
+
+local FrameMain = Instance.new("Frame")
+FrameMain.Parent = MainGuiPepexdodsa
+FrameMain.Position = UDim2.new(0.36, 0,0.224, 0)
+FrameMain.Size = UDim2.new(0.28, 0,0.55, 0)
+FrameMain.BackgroundColor3 = Color3.new(0.243137, 0.0509804, 0.654902)
+FrameMain.Transparency = 0.2
+Instance.new("UICorner", FrameMain)
+
+local FrameMini = Instance.new("Frame",FrameMain)
+FrameMini.Position = UDim2.new(0,0,0,0)
+FrameMini.Size = UDim2.new(1,0,0.14,0)
+FrameMini.BackgroundColor3 = Color3.new(0.0509804, 0.0509804, 0.0509804)
+Instance.new("UICorner", FrameMini)
+
+local TextFrameMini = Instance.new("TextLabel",FrameMini)
+TextFrameMini.TextScaled = true
+TextFrameMini.Text = "Fly GUI"
+TextFrameMini.TextColor3 = Color3.new(1, 1, 1)
+TextFrameMini.BackgroundTransparency = 1
+TextFrameMini.Size = UDim2.new(0.6,0,0.8,0)
+TextFrameMini.Position = UDim2.new(0.021,0,0.082,0)
+
+local Info1 = Instance.new("TextLabel",FrameMain)
+Info1.TextScaled = true
+Info1.Text = "-Activar con F"
+Info1.TextColor3 = Color3.new(1, 1, 1)
+Info1.BackgroundTransparency = 1
+Info1.Size = UDim2.new(1,0,0.05,0)
+Info1.Position = UDim2.new(0.018,0,0.15,0)
+Info1.TextXAlignment = Enum.TextXAlignment.Left
+
+local Info2 = Instance.new("TextLabel",FrameMain)
+Info2.TextScaled = true
+Info2.Text = "-Si no quieres aumentar speed no pongas nada en speed increment"
+Info2.TextColor3 = Color3.new(1, 1, 1)
+Info2.BackgroundTransparency = 1
+Info2.Size = UDim2.new(1,0,0.08,0)
+Info2.Position = UDim2.new(0.018,0,0.21,0)
+Info2.TextXAlignment = Enum.TextXAlignment.Left
+
+local VelocityInfo = Instance.new("TextLabel",FrameMain)
+VelocityInfo.TextScaled = true
+VelocityInfo.Text = "  Fly Velocity ="
+VelocityInfo.TextColor3 = Color3.new(1, 1, 1)
+VelocityInfo.BackgroundTransparency = 1
+VelocityInfo.Size = UDim2.new(0.5, 0,0.08, 0)
+VelocityInfo.Position = UDim2.new(0,0,0.3,0)
+
+local MaxVelocityInfo = Instance.new("TextLabel",FrameMain)
+MaxVelocityInfo.TextScaled = true
+MaxVelocityInfo.Text = "Max Fly Velocity ="
+MaxVelocityInfo.TextColor3 = Color3.new(1, 1, 1)
+MaxVelocityInfo.BackgroundTransparency = 1
+MaxVelocityInfo.Size = UDim2.new(0.5, 0,0.08, 0)
+MaxVelocityInfo.Position = UDim2.new(-0, 0,0.394, 0)
+
+local SpeedIncrementInfo = Instance.new("TextLabel",FrameMain)
+SpeedIncrementInfo.TextScaled = true
+SpeedIncrementInfo.Text = "Speed increment ="
+SpeedIncrementInfo.TextColor3 = Color3.new(1, 1, 1)
+SpeedIncrementInfo.BackgroundTransparency = 1
+SpeedIncrementInfo.Size = UDim2.new(0.5, 0,0.08, 0)
+SpeedIncrementInfo.Position = UDim2.new(-0, 0,0.491, 0)
+
+local ResultFlySpeed = Instance.new("TextBox",FrameMain)
+ResultFlySpeed.Size = UDim2.new(0.42, 0,0.08, 0)
+ResultFlySpeed.Position = UDim2.new(0.528, 0,0.3, 0)
+ResultFlySpeed.BackgroundColor3 = Color3.new(1, 1, 1)
+ResultFlySpeed.Text = 100
+Instance.new("UICorner", ResultFlySpeed)
+
+local ResulMaxSpeed = Instance.new("TextBox",FrameMain)
+ResulMaxSpeed.Size = UDim2.new(0.42, 0,0.08, 0)
+ResulMaxSpeed.Position = UDim2.new(0.528, 0,0.394, 0)
+ResulMaxSpeed.BackgroundColor3 = Color3.new(1, 1, 1)
+ResulMaxSpeed.Text = 1000
+Instance.new("UICorner", ResulMaxSpeed)
+
+local ResultIncrement = Instance.new("TextBox",FrameMain)
+ResultIncrement.Size = UDim2.new(0.42, 0,0.08, 0)
+ResultIncrement.Position = UDim2.new(0.528, 0,0.491, 0)
+ResultIncrement.BackgroundColor3 = Color3.new(1, 1, 1)
+ResultIncrement.Text = 0.4
+
+Instance.new("UICorner", ResultIncrement)
+
+
+
+
+LocalPlayer.CharacterAdded:Connect(function(newCharacter) 
+	Character = newCharacter
+	Humanoid = Character:WaitForChild("Humanoid")
+	HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+end)
+
+local function randomizeValue(value, range)
+	return value + (value * (math.random(-range, range) / 100))
+end
+
+local function fly()
+	while flying do
+		local MoveDirection = Vector3.new()
+		local cameraCFrame = workspace.CurrentCamera.CFrame
+
+		MoveDirection = MoveDirection + (UserInputService:IsKeyDown(Enum.KeyCode.W) and cameraCFrame.LookVector or Vector3.new())
+		MoveDirection = MoveDirection - (UserInputService:IsKeyDown(Enum.KeyCode.S) and cameraCFrame.LookVector or Vector3.new())
+		MoveDirection = MoveDirection - (UserInputService:IsKeyDown(Enum.KeyCode.A) and cameraCFrame.RightVector or Vector3.new())
+		MoveDirection = MoveDirection + (UserInputService:IsKeyDown(Enum.KeyCode.D) and cameraCFrame.RightVector or Vector3.new())
+		MoveDirection = MoveDirection + (UserInputService:IsKeyDown(Enum.KeyCode.Space) and Vector3.new(0, 1, 0) or Vector3.new())
+		MoveDirection = MoveDirection - (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) and Vector3.new(0, 1, 0) or Vector3.new())
+
+		if MoveDirection.Magnitude > 0 then
+			flySpeed = math.min(flySpeed + speedIncrement, maxFlySpeed) 
+			MoveDirection = MoveDirection.Unit * math.min(randomizeValue(flySpeed, 10), maxFlySpeed)
+			HumanoidRootPart.Velocity = MoveDirection * 0.5
+		else
+			HumanoidRootPart.Velocity = Vector3.new(0, 0, 0) 
+		end
+
+		RunService.RenderStepped:Wait() 
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if not gameProcessed and input.KeyCode == Enum.KeyCode.F then
+		flying = not flying
+		if flying then
+			workspace.Gravity = 0 
+			fly() 
+		else
+			flySpeed = 100 
+			HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+			workspace.Gravity = originalGravity
+		end
+	end
+end)
+
+
+ResultFlySpeed.FocusLost:Connect(function(enterPressed)
+	
+	if tonumber(ResultFlySpeed) then
+		flySpeed = ResultFlySpeed.Text
+	else
+		flySpeed = 100
+	
+	end
+	
+end)
+ResulMaxSpeed.FocusLost:Connect(function(enterPressed)
+	if tonumber(ResulMaxSpeed) then
+		maxFlySpeed = ResulMaxSpeed.Text
+	else
+		maxFlySpeed = 1000
+	end
+end)
+ResultIncrement.FocusLost:Connect(function(enterPressed)
+	if tonumber(ResultIncrement) then
+		speedIncrement = ResultIncrement.Text
+	else
+		speedIncrement = 0
+	
+	end
+end)
+
+
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+FrameMini.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = FrameMini.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+FrameMini.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement then
+		dragInput = input
+	end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+
+		FrameMain.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
